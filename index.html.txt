@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مستر عمر سليم - إدارة المجموعات والاختبارات</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --success: #15803d;
+      --danger: #b91c1c;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    nav button {
+      border: 0;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    nav button.active { background: #fff; color: var(--primary); }
+    main { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .stat-num { font-size: 24px; font-weight: bold; color: var(--primary); margin-top: 6px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    input, select, button.action {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+    button.action {
+      background: var(--primary);
+      color: #fff;
+      border: 0;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button.success { background: var(--success); }
+    button.danger { background: var(--danger); }
+    table { width: 100%; border-collapse: collapse; background: var(--card); }
+    th, td { border: 1px solid var(--border); padding: 10px; text-align: right; font-size: 14px; }
+    th { background: #f8fafc; }
+    .hidden { display: none; }
+    .cert {
+      border: 8px double var(--primary);
+      padding: 32px;
+      text-align: center;
+      background: #fffdf7;
+      border-radius: 12px;
+    }
+    @media print {
+      header, nav, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { border: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>مستر / عمر سليم — نظام إدارة المجموعات واللغة الإنجليزية</h1>
+    </div>
+    <nav class="no-print">
+      <button class="active" onclick="showTab('dashboard', this)">الرئيسية</button>
+      <button onclick="showTab('students', this)">الطلاب والماليات</button>
+      <button onclick="showTab('exams', this)">اختبارات الإنجليزية</button>
+      <button onclick="showTab('cert', this)">شهادات التقدير</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="dashboard">
+      <div class="grid">
+        <div class="card"><div>عدد الطلاب</div><div class="stat-num" id="statStudents">0</div></div>
+        <div class="card"><div>إجمالي المحصل (ج.م)</div><div class="stat-num" id="statPaid">0</div></div>
+        <div class="card"><div>متوسط الدرجات</div><div class="stat-num" id="statAvg">0%</div></div>
+      </div>
+      <div class="card no-print">
+        <h3>إضافة طالب / مجموعة جديدة</h3>
+        <div class="row">
+          <input id="sName" placeholder="اسم الطالب" />
+          <select id="sStage">
+            <option value="ابتدائي">ابتدائي</option>
+            <option value="إعدادي">إعدادي</option>
+            <option value="ثانوي">ثانوي</option>
+          </select>
+          <input id="sGroup" placeholder="اسم المجموعة والموعد (مثال: سبت/ثلاثاء 4م)" />
+          <input id="sFee" type="number" placeholder="المبلغ المدفوع (ج.م)" />
+          <input id="sScore" type="number" min="0" max="100" placeholder="الدرجة %" />
+          <button class="action success" onclick="addStudent()">حفظ الطالب</button>
+        </div>
+        <div class="row">
+          <button class="action" onclick="exportJSON()">تصدير نسخة احتياطية JSON</button>
+          <label class="action" style="cursor:pointer;">
+            استيراد JSON
+            <input type="file" accept=".json" style="display:none" onchange="importJSON(event)" />
+          </label>
+          <button class="action" onclick="window.print()">طباعة التقرير</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="students" class="hidden">
+      <div class="card">
+        <h3>سجل الطلاب والتقارير</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>المرحلة</th>
+                <th>المجموعة / الموعد</th>
+                <th>المدفوع</th>
+                <th>الدرجة</th>
+                <th>الحضور</th>
+                <th class="no-print">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="studentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="exams" class="hidden">
+      <div class="card">
+        <h3>اختبار سريع — اللغة الإنجليزية (المنهج المصري)</h3>
+        <p><strong>1.</strong> Ali usually _____ to school on foot.</p>
+        <div class="row">
+          <button class="action" onclick="checkQ(1, 'go')">go</button>
+          <button class="action" onclick="checkQ(1, 'goes')">goes</button>
+          <button class="action" onclick="checkQ(1, 'going')">going</button>
+        </div>
+        <div id="q1Result"></div>
+      </div>
+    </section>
+
+    <section id="cert" class="hidden">
+      <div class="card no-print">
+        <div class="row">
+          <input id="certName" placeholder="اسم الطالب في الشهادة" value="أحمد محمد" />
+          <input id="certStage" placeholder="المرحلة" value="الثالث الإعدادي" />
+          <button class="action success" onclick="window.print()">طباعة الشهادة (A4)</button>
+        </div>
+      </div>
+      <div class="cert">
+        <h2>شهادة تقدير وتفوق</h2>
+        <p>تمنح إدارة الأستاذ <strong>عمر سليم</strong> للغة الإنجليزية هذه الشهادة للطالب:</p>
+        <h3 id="certNameView">أحمد محمد</h3>
+        <p>وذلك لتفوقه الملحوظ في مادة اللغة الإنجليزية — <span id="certStageView">الثالث الإعدادي</span></p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const KEY = 'omar_saleem_app_v1';
+    let data = JSON.parse(localStorage.getItem(KEY) || '[]');
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(data));
+      render();
+    }
+
+    function showTab(id, btn) {
+      ['dashboard', 'students', 'exams', 'cert'].forEach(t => {
+        document.getElementById(t).classList.toggle('hidden', t !== id);
+      });
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function addStudent() {
+      const name = sName.value.trim();
+      if (!name) return alert('اكتب اسم الطالب');
+      data.push({
+        id: Date.now(),
+        name,
+        stage: sStage.value,
+        group: sGroup.value.trim() || 'مجموعة عامة',
+        fee: Number(sFee.value || 0),
+        score: Number(sScore.value || 0),
+        present: true
+      });
+      sName.value = sGroup.value = sFee.value = sScore.value = '';
+      save();
+    }
+
+    function togglePresent(id) {
+      const item = data.find(x => x.id === id);
+      if (item) { item.present = !item.present; save(); }
+    }
+
+    function removeStudent(id) {
+      data = data.filter(x => x.id !== id);
+      save();
+    }
+
+    function checkQ(n, ans) {
+      const ok = ans === 'goes';
+      document.getElementById('q' + n + 'Result').innerHTML = ok
+        ? '<span style="color:green;font-weight:bold;">إجابة صحيحة (المضارع البسيط مع المفرد).</span>'
+        : '<span style="color:red;font-weight:bold;">إجابة غير صحيحة — الصحيح: goes.</span>';
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'backup-students.json';
+      a.click();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed)) { data = parsed; save(); }
+        } catch { alert('ملف JSON غير صالح'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function render() {
+      statStudents.textContent = data.length;
+      const totalPaid = data.reduce((s, x) => s + (x.fee || 0), 0);
+      statPaid.textContent = totalPaid;
+      const avg = data.length ? Math.round(data.reduce((s, x) => s + (x.score || 0), 0) / data.length) : 0;
+      statAvg.textContent = avg + '%';
+
+      studentsBody.innerHTML = data.map(x => `
+        <tr>
+          <td>${x.name}</td>
+          <td>${x.stage}</td>
+          <td>${x.group}</td>
+          <td>${x.fee} ج.م</td>
+          <td>${x.score}%</td>
+          <td><button class="action ${x.present ? 'success' : 'danger'}" onclick="togglePresent(${x.id})">${x.present ? 'حاضر' : 'غائب'}</button></td>
+          <td class="no-print"><button class="action danger" onclick="removeStudent(${x.id})">حذف</button></td>
+        </tr>
+      `).join('');
+    }
+
+    certName.addEventListener('input', () => certNameView.textContent = certName.value || 'اسم الطالب');
+    certStage.addEventListener('input', () => certStageView.textContent = certStage.value || 'المرحلة');
+    render();
+  </script>
+</body>
+</html>
